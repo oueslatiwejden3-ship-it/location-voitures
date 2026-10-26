@@ -1,8 +1,7 @@
 package com.example.demo.domaine;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,6 +10,8 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -30,24 +31,18 @@ public class Paiement {
     @Enumerated(EnumType.STRING)
     private ModePaiement modePaiement;
 
-    @JsonIgnore
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Contrat contrat;
 
-    // En JSON le contrat est expose par son id seul, ce qui evite le cycle Paiement -> Contrat -> paiements
-    @JsonProperty("idContrat")
-    public Long getIdContrat() {
-        return contrat == null ? null : contrat.getIdContrat();
+    @JsonManagedReference
+    @OneToMany(mappedBy = "paiement", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Contrat> contrats = new ArrayList<>();
+
+    public void addContrat(Contrat contrat) {
+        contrats.add(contrat);
+        contrat.setPaiement(this);
     }
 
-    @JsonProperty("idContrat")
-    public void setIdContrat(Long idContrat) {
-        if (idContrat == null) {
-            contrat = null;
-            return;
-        }
-        Contrat reference = new Contrat();
-        reference.setIdContrat(idContrat);
-        contrat = reference;
+    public void removeContrat(Contrat contrat) {
+        contrats.remove(contrat);
+        contrat.setPaiement(null);
     }
 }

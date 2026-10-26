@@ -7,6 +7,7 @@ import com.example.demo.domaine.Reservation;
 import com.example.demo.domaine.StatutReservation;
 import com.example.demo.domaine.Vehicule;
 import com.example.demo.repositories.ClientRepository;
+import com.example.demo.repositories.PaiementRepository;
 import com.example.demo.repositories.ReservationRepository;
 import com.example.demo.repositories.VehiculeRepository;
 import com.example.demo.services.IReservationService;
@@ -15,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -25,6 +25,7 @@ public class ReservationServiceImpl implements IReservationService {
     private final ReservationRepository reservationRepository;
     private final VehiculeRepository vehiculeRepository;
     private final ClientRepository clientRepository;
+    private final PaiementRepository paiementRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -54,9 +55,14 @@ public class ReservationServiceImpl implements IReservationService {
         if (contrat != null) {
             contrat.setIdContrat(null);
             contrat.setReservation(reservation);
-            List<Paiement> paiements = contrat.getPaiements() == null ? List.of() : contrat.getPaiements();
-            contrat.setPaiements(new ArrayList<>());
-            paiements.forEach(contrat::addPaiement);
+            // Le contrat est l'enfant : il doit etre rattache a un paiement existant (idPaiement)
+            Long idPaiement = contrat.getIdPaiement();
+            if (idPaiement == null) {
+                throw new IllegalArgumentException("Un contrat doit etre rattache a un paiement (idPaiement)");
+            }
+            Paiement paiement = paiementRepository.findById(idPaiement)
+                    .orElseThrow(() -> new EntityNotFoundException("Paiement introuvable : " + idPaiement));
+            paiement.addContrat(contrat);
         }
         return reservationRepository.save(reservation);
     }
@@ -75,8 +81,13 @@ public class ReservationServiceImpl implements IReservationService {
 
     @Override
     public void delete(long id) {
-        // CascadeType.ALL : le contrat et ses paiements partent avec la reservation
-        reservationRepository.delete(findById(id));
+        // CascadeType.ALL : le contrat part avec la reservation. On le retire d'abord de son paiement.
+        Reservation reservation = findById(id);
+        Contrat contrat = reservation.getContrat();
+        if (contrat != null && contrat.getPaiement() != null) {
+            contrat.getPaiement().removeContrat(contrat);
+        }
+        reservationRepository.delete(reservation);
     }
 
     private void verifierDates(Reservation reservation) {

@@ -1,6 +1,8 @@
 package com.example.demo.domaine;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,8 +11,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Getter
@@ -29,20 +29,28 @@ public class Contrat {
     private boolean valide;
 
     @JsonIgnoreProperties("contrat")
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne
     private Reservation reservation;
 
-    @OneToMany(mappedBy = "contrat", cascade = CascadeType.ALL,
-            orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<Paiement> paiements = new ArrayList<>();
+    // Cote fils : le paiement n'est pas ecrit dans le JSON du contrat (evite la boucle)
+    @JsonBackReference
+    @ManyToOne
+    private Paiement paiement;
 
-    public void addPaiement(Paiement paiement) {
-        paiements.add(paiement);
-        paiement.setContrat(this);
+
+    @JsonProperty("idPaiement")
+    public Long getIdPaiement() {
+        return paiement == null ? null : paiement.getIdPaiement();
     }
 
-    public void removePaiement(Paiement paiement) {
-        paiements.remove(paiement);
-        paiement.setContrat(null);
+    @JsonProperty("idPaiement")
+    public void setIdPaiement(Long idPaiement) {
+        if (idPaiement == null) {
+            paiement = null;
+            return;
+        }
+        Paiement reference = new Paiement();
+        reference.setIdPaiement(idPaiement);
+        paiement = reference;
     }
 }

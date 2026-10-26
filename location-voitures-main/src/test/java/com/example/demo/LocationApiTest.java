@@ -28,7 +28,7 @@ class LocationApiTest {
     }
 
     @Test
-    void parcoursComplet_agenceVehiculeClientReservationContratPaiement() throws Exception {
+    void parcoursComplet_agenceVehiculeClientPaiementReservationContrat() throws Exception {
         long idAgence = creer("/agences/add",
                 "{\"nom\":\"AutoLoc Centre\",\"ville\":\"Tunis\",\"adresse\":\"Av. Habib Bourguiba\",\"telephone\":\"71000000\"}",
                 "idAgence");
@@ -56,11 +56,16 @@ class LocationApiTest {
                 "{\"nom\":\"Trabelsi\",\"prenom\":\"Amine\",\"email\":\"amine@example.com\",\"numPermis\":\"P-001\"}",
                 "idClient");
 
+        // Paiement = parent : il existe avant ses contrats
+        long idPaiement = creer("/paiements/add",
+                "{\"montant\":100,\"modePaiement\":\"CARTE\"}",
+                "idPaiement");
+
         long idReservation = creer("/reservations/add",
                 "{\"dateDebut\":\"2026-11-01\",\"dateFin\":\"2026-11-05\","
                         + "\"vehicule\":{\"idVehicule\":" + idVehicule + "},\"client\":{\"idClient\":" + idClient + "},"
                         + "\"contrat\":{\"dateSignature\":\"2026-10-30\",\"montantTotal\":360,\"valide\":true,"
-                        + "\"paiements\":[{\"montant\":100,\"modePaiement\":\"CARTE\"}]}}",
+                        + "\"idPaiement\":" + idPaiement + "}}",
                 "idReservation");
 
         MvcResult res = mvc.perform(get("/reservations/get/" + idReservation))
@@ -68,26 +73,31 @@ class LocationApiTest {
                 .andExpect(jsonPath("$.statut").value("EN_ATTENTE"))
                 .andExpect(jsonPath("$.client.nom").value("Trabelsi"))
                 .andExpect(jsonPath("$.vehicule.marque").value("Peugeot"))
-                .andExpect(jsonPath("$.contrat.paiements", hasSize(1)))
+                .andExpect(jsonPath("$.contrat.idPaiement").value(idPaiement))
                 .andReturn();
         Number idContrat = JsonPath.read(res.getResponse().getContentAsString(), "$.contrat.idContrat");
 
-        long idPaiement = creer("/paiements/add",
-                "{\"montant\":260,\"modePaiement\":\"ESPECES\",\"idContrat\":" + idContrat + "}",
-                "idPaiement");
 
+        long idContrat2 = creer("/contrats/add",
+                "{\"dateSignature\":\"2026-11-02\",\"montantTotal\":50,\"valide\":false,\"idPaiement\":" + idPaiement + "}",
+                "idContrat");
+
+        mvc.perform(get("/paiements/get/" + idPaiement))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contrats", hasSize(2)));
         mvc.perform(get("/contrats/get/" + idContrat))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paiements", hasSize(2)))
+                .andExpect(jsonPath("$.idPaiement").value(idPaiement))
                 .andExpect(jsonPath("$.reservation.idReservation").value(idReservation));
 
-        // orphanRemoval : supprimer un paiement le retire du contrat
-        mvc.perform(delete("/paiements/delete/" + idPaiement)).andExpect(status().isNoContent());
-        mvc.perform(get("/contrats/get/" + idContrat)).andExpect(jsonPath("$.paiements", hasSize(1)));
+        // orphanRemoval : supprimer un contrat le retire du paiement
+        mvc.perform(delete("/contrats/delete/" + idContrat2)).andExpect(status().isNoContent());
+        mvc.perform(get("/paiements/get/" + idPaiement)).andExpect(jsonPath("$.contrats", hasSize(1)));
 
         // Cascade ALL : supprimer la reservation supprime son contrat
         mvc.perform(delete("/reservations/delete/" + idReservation)).andExpect(status().isNoContent());
         mvc.perform(get("/contrats/get/" + idContrat)).andExpect(status().isNotFound());
+        mvc.perform(get("/paiements/get/" + idPaiement)).andExpect(jsonPath("$.contrats", hasSize(0)));
 
         // L'agence peut etre supprimee, ses vehicules et employes restent
         mvc.perform(delete("/agences/delete/" + idAgence)).andExpect(status().isNoContent());
@@ -121,9 +131,9 @@ class LocationApiTest {
     }
 
     @Test
-    void paiementSansContrat_renvoie400() throws Exception {
-        mvc.perform(post("/paiements/add").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montant\":50,\"modePaiement\":\"CARTE\"}"))
+    void contratSansPaiement_renvoie400() throws Exception {
+        mvc.perform(post("/contrats/add").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dateSignature\":\"2026-11-02\",\"montantTotal\":50,\"valide\":false}"))
                 .andExpect(status().isBadRequest());
     }
 }

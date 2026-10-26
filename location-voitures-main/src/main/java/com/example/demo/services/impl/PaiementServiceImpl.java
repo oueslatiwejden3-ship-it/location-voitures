@@ -2,7 +2,6 @@ package com.example.demo.services.impl;
 
 import com.example.demo.domaine.Contrat;
 import com.example.demo.domaine.Paiement;
-import com.example.demo.repositories.ContratRepository;
 import com.example.demo.repositories.PaiementRepository;
 import com.example.demo.services.IPaiementService;
 import jakarta.persistence.EntityNotFoundException;
@@ -11,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -18,7 +18,6 @@ import java.util.List;
 @Transactional
 public class PaiementServiceImpl implements IPaiementService {
     private final PaiementRepository paiementRepository;
-    private final ContratRepository contratRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -35,23 +34,23 @@ public class PaiementServiceImpl implements IPaiementService {
 
     @Override
     public Paiement add(Paiement paiement) {
-        // Un paiement n'existe que rattache a un contrat : il passe par Contrat.addPaiement
-        Long idContrat = paiement.getIdContrat();
-        if (idContrat == null) {
-            throw new IllegalArgumentException("Un paiement doit etre rattache a un contrat (idContrat)");
-        }
-        Contrat contrat = contratRepository.findById(idContrat)
-                .orElseThrow(() -> new EntityNotFoundException("Contrat introuvable : " + idContrat));
         paiement.setIdPaiement(null);
         if (paiement.getDatePaiement() == null) {
             paiement.setDatePaiement(LocalDate.now());
         }
-        contrat.addPaiement(paiement);
+        // Le paiement est le parent : on rattache les contrats recus (cascade ALL)
+        List<Contrat> contrats = paiement.getContrats() == null ? List.of() : new ArrayList<>(paiement.getContrats());
+        paiement.setContrats(new ArrayList<>());
+        contrats.forEach(contrat -> {
+            contrat.setIdContrat(null);
+            paiement.addContrat(contrat);
+        });
         return paiementRepository.save(paiement);
     }
 
     @Override
     public Paiement update(Paiement paiement) {
+        // Les contrats ne sont pas touches ici : orphanRemoval les supprimerait si la liste arrivait vide
         Paiement existant = findById(paiement.getIdPaiement());
         existant.setMontant(paiement.getMontant());
         existant.setDatePaiement(paiement.getDatePaiement());
@@ -62,7 +61,12 @@ public class PaiementServiceImpl implements IPaiementService {
     @Override
     public void delete(long id) {
         Paiement paiement = findById(id);
-        // orphanRemoval : retirer le paiement de son contrat le supprime en base
-        paiement.getContrat().removePaiement(paiement);
+        // Cascade ALL : les contrats partent avec le paiement. On detache d'abord leurs reservations.
+        paiement.getContrats().forEach(contrat -> {
+            if (contrat.getReservation() != null) {
+                contrat.getReservation().setContrat(null);
+            }
+        });
+        paiementRepository.delete(paiement);
     }
 }

@@ -3,13 +3,13 @@ package com.example.demo.services.impl;
 import com.example.demo.domaine.Contrat;
 import com.example.demo.domaine.Paiement;
 import com.example.demo.repositories.ContratRepository;
+import com.example.demo.repositories.PaiementRepository;
 import com.example.demo.services.IContratService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -17,6 +17,7 @@ import java.util.List;
 @Transactional
 public class ContratServiceImpl implements IContratService {
     private final ContratRepository contratRepository;
+    private final PaiementRepository paiementRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -33,17 +34,20 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     public Contrat add(Contrat contrat) {
+        // Un contrat est l'enfant : il n'existe que rattache a un paiement (idPaiement)
+        Long idPaiement = contrat.getIdPaiement();
+        if (idPaiement == null) {
+            throw new IllegalArgumentException("Un contrat doit etre rattache a un paiement (idPaiement)");
+        }
+        Paiement paiement = paiementRepository.findById(idPaiement)
+                .orElseThrow(() -> new EntityNotFoundException("Paiement introuvable : " + idPaiement));
         contrat.setIdContrat(null);
-        // Composition : on rattache chaque paiement recu a son contrat (cascade ALL)
-        List<Paiement> paiements = contrat.getPaiements() == null ? List.of() : contrat.getPaiements();
-        contrat.setPaiements(new ArrayList<>());
-        paiements.forEach(contrat::addPaiement);
+        paiement.addContrat(contrat);
         return contratRepository.save(contrat);
     }
 
     @Override
     public Contrat update(Contrat contrat) {
-        // Les paiements ne sont pas touches ici : orphanRemoval les supprimerait si la liste arrivait vide
         Contrat existant = findById(contrat.getIdContrat());
         existant.setDateSignature(contrat.getDateSignature());
         existant.setMontantTotal(contrat.getMontantTotal());
@@ -57,6 +61,11 @@ public class ContratServiceImpl implements IContratService {
         if (contrat.getReservation() != null) {
             contrat.getReservation().setContrat(null);
         }
-        contratRepository.delete(contrat);
+        if (contrat.getPaiement() != null) {
+            // orphanRemoval : retirer le contrat de son paiement le supprime en base
+            contrat.getPaiement().removeContrat(contrat);
+        } else {
+            contratRepository.delete(contrat);
+        }
     }
 }
