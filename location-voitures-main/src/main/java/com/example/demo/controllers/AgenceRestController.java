@@ -1,43 +1,56 @@
 package com.example.demo.controllers;
 
-import com.example.demo.domaine.Agence;
+import com.example.demo.dto.AgenceDTO;
+import com.example.demo.entities.Agence;
+import com.example.demo.mappers.AgenceMapper;
 import com.example.demo.services.IAgenceService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Agences", description = "Gestion des agences")
 @RestController
 @RequestMapping("agences")
 @RequiredArgsConstructor
 public class AgenceRestController {
-    private final IAgenceService agenceService;
 
+    private final IAgenceService agenceService;
+    private final AgenceMapper agenceMapper;
+
+    @Operation(summary = "Ajouter une agence")
     @PostMapping("add")
     @ResponseStatus(HttpStatus.CREATED)
-    Agence create(@RequestBody Agence agence) {
-        return agenceService.add(agence);
+    AgenceDTO create(@RequestBody Agence agence) {
+        return agenceMapper.toDto(agenceService.add(agence));
     }
 
-    @GetMapping("all")
-    List<Agence> getAll() {
-        return agenceService.findAll();
-    }
-
+    @Operation(summary = "Récupérer une agence par son identifiant")
     @GetMapping("get/{id}")
-    Agence getById(@PathVariable long id) {
-        return agenceService.findById(id);
+    AgenceDTO getById(@PathVariable Long id) {
+        return agenceMapper.toDto(agenceService.findById(id));
     }
 
+    @Operation(summary = "Lister les agences")
+    @GetMapping("all")
+    List<AgenceDTO> getAll() {
+        return agenceMapper.toDtoList(agenceService.findAll());
+    }
+
+    @Operation(summary = "Mettre à jour une agence")
     @PutMapping("update")
-    Agence update(@RequestBody Agence agence) {
-        return agenceService.update(agence);
+    AgenceDTO update(@RequestBody Agence agence) {
+        return agenceMapper.toDto(agenceService.update(agence));
     }
 
+    @Operation(summary = "Supprimer une agence par son identifiant")
     @DeleteMapping("delete/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable long id) {
-        agenceService.delete(id);
+    void deleteById(@PathVariable Long id) {
+        agenceService.deleteById(id);
     }
 }

@@ -1,13 +1,19 @@
 package com.example.demo.services;
 
-import com.example.demo.domaine.Agence;
+import com.example.demo.entities.Agence;
 
 import java.util.List;
 
 public interface IAgenceService {
-    List<Agence> findAll();
-    Agence findById(long id);
+
     Agence add(Agence agence);
+
+    Agence findById(Long id);
+
+    List<Agence> findAll();
+
     Agence update(Agence agence);
-    void delete(long id);
+
+    void deleteById(Long id);
+
 }

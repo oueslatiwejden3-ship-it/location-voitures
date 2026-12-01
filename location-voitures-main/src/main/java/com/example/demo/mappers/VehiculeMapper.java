@@ -13,18 +13,18 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface VehiculeMapper {
 
-    @Mapping(source = "idVehicule", target = "id")
-    @Mapping(source = "agence.nom", target = "agenceNom")
-    @Mapping(source = "equipements", target = "equipements")
+    @Mapping(target = "id", source = "idVehicule")
+    @Mapping(target = "nomAgence", source = "agence.nom")
+    @Mapping(target = "libellesEquipements", source = "equipements")
     VehiculeResponseDTO toDto(Vehicule vehicule);
 
-    @Mapping(source = "idVehicule", target = "id")
+    @Mapping(target = "id", source = "idVehicule")
     VehiculeResumeDTO toResumeDto(Vehicule vehicule);
 
     List<VehiculeResumeDTO> toResumeDtoList(List<Vehicule> vehicules);
 
     @Mapping(target = "idVehicule", ignore = true)
-    @Mapping(target = "statut", constant = "Disponible")
+    @Mapping(target = "statut", constant = "DISPONIBLE")
     @Mapping(target = "agence", ignore = true)
     @Mapping(target = "equipements", ignore = true)
     @Mapping(target = "reservations", ignore = true)

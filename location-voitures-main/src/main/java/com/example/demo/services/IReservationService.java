@@ -1,13 +1,20 @@
 package com.example.demo.services;
 
-import com.example.demo.domaine.Reservation;
-
+import com.example.demo.entities.Reservation;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IReservationService {
-    List<Reservation> findAll();
-    Reservation findById(long id);
+
     Reservation add(Reservation reservation);
+
+    Reservation findById(Long id);
+
+    List<Reservation> findAll();
+
     Reservation update(Reservation reservation);
-    void delete(long id);
+
+    void deleteById(Long id);
+
+    List<Reservation> findReservationsByDate(LocalDate date);
 }

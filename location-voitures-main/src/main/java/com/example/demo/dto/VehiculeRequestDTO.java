@@ -24,9 +24,10 @@ public record VehiculeRequestDTO(
         CategorieVehicule categorie,
 
         @NotNull(message = "Le tarif journalier est obligatoire")
-        @Positive(message = "Le tarif doit être strictement positif")
+        @Positive(message = "Le tarif journalier doit être strictement positif")
         Double tarifJournalier,
 
         @NotNull(message = "L'agence est obligatoire")
         Long agenceId
-) { }
+) {
+}

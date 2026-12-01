@@ -1,13 +1,19 @@
 package com.example.demo.services;
 
-import com.example.demo.domaine.Equipement;
+import com.example.demo.entities.Equipement;
 
 import java.util.List;
 
 public interface IEquipementService {
-    List<Equipement> findAll();
-    Equipement findById(long id);
+
     Equipement add(Equipement equipement);
+
+    Equipement findById(Long id);
+
+    List<Equipement> findAll();
+
     Equipement update(Equipement equipement);
-    void delete(long id);
+
+    void deleteById(Long id);
+
 }

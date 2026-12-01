@@ -1,13 +1,19 @@
 package com.example.demo.services;
 
-import com.example.demo.domaine.Client;
+import com.example.demo.entities.Client;
 
 import java.util.List;
 
 public interface IClientService {
-    List<Client> findAll();
-    Client findById(long id);
+
     Client add(Client client);
+
+    Client findById(Long id);
+
+    List<Client> findAll();
+
     Client update(Client client);
-    void delete(long id);
+
+    void deleteById(Long id);
+
 }
