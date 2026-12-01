@@ -1,19 +1,13 @@
 package com.example.demo.services;
 
-import com.example.demo.entities.Contrat;
+import com.example.demo.domaine.Contrat;
 
 import java.util.List;
 
 public interface IContratService {
-
-    Contrat add(Contrat contrat);
-
-    Contrat findById(Long id);
-
     List<Contrat> findAll();
-
+    Contrat findById(long id);
+    Contrat add(Contrat contrat);
     Contrat update(Contrat contrat);
-
-    void deleteById(Long id);
-
+    void delete(long id);
 }

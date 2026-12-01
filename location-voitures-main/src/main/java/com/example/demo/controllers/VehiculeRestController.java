@@ -1,10 +1,7 @@
 package com.example.demo.controllers;
 
-import com.example.demo.dto.VehiculeDTO;
-import com.example.demo.entities.Vehicule;
-import com.example.demo.mappers.VehiculeMapper;
+import com.example.demo.domaine.Vehicule;
 import com.example.demo.services.IVehiculeService;
-import com.example.demo.entities.CategorieVehicule;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -18,84 +15,61 @@ import java.util.List;
 @RequestMapping("vehicules")
 @RequiredArgsConstructor
 public class VehiculeRestController {
-
     private final IVehiculeService vehiculeService;
-    private final VehiculeMapper vehiculeMapper;
 
     @Operation(summary = "Ajouter un véhicule")
     @PostMapping("add")
     @ResponseStatus(HttpStatus.CREATED)
-    VehiculeDTO create(@RequestBody Vehicule vehicule) {
-        return vehiculeMapper.toDto(vehiculeService.add(vehicule));
+    Vehicule create(@RequestBody Vehicule vehicule) {
+        return vehiculeService.add(vehicule);
     }
 
-    @Operation(summary = "Récupérer un véhicule par son identifiant")
-    @GetMapping("get/{id}")
-    VehiculeDTO getById(@PathVariable Long id) {
-        return vehiculeMapper.toDto(vehiculeService.findById(id));
-    }
-
-    @Operation(summary = "Lister les véhicules")
+    @Operation(summary = "Lister tous les véhicules")
     @GetMapping("all")
-    List<VehiculeDTO> getAll() {
-        return vehiculeMapper.toDtoList(vehiculeService.findAll());
+    List<Vehicule> getAll() {
+        return vehiculeService.findAll();
     }
 
-    @Operation(summary = "Mettre à jour un véhicule")
+    @Operation(summary = "Récupérer un véhicule par son id")
+    @GetMapping("get/{id}")
+    Vehicule getById(@PathVariable Long id) {
+        return vehiculeService.getById(id);
+    }
+
+    @Operation(summary = "Modifier un véhicule")
     @PutMapping("update")
-    VehiculeDTO update(@RequestBody Vehicule vehicule) {
-        return vehiculeMapper.toDto(vehiculeService.update(vehicule));
+    Vehicule update(@RequestBody Vehicule vehicule) {
+        return vehiculeService.update(vehicule);
     }
 
-    @Operation(summary = "Supprimer un véhicule par son identifiant")
-    @DeleteMapping("delete/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteById(@PathVariable Long id) {
-        vehiculeService.deleteById(id);
+    @Operation(summary = "Affecter une agence à un véhicule")
+    @PutMapping("affecter-agence/{idVehicule}/{idAgence}")
+    Vehicule assignToAgence(@PathVariable Long idVehicule, @PathVariable Long idAgence) {
+        return vehiculeService.assignToAgence(idVehicule, idAgence);
     }
 
-    @Operation(summary = "Lister les véhicules par catégorie")
-    @GetMapping("listbycategorie/{categorie}")
-    List<VehiculeDTO> getByCategorie(@PathVariable CategorieVehicule categorie) {
-        return vehiculeMapper.toDtoList(vehiculeService.findByCategorie(categorie));
-    }
-
-    @Operation(summary = "Lister les véhicules par catégorie et tarif journalier entre min et max")
-    @GetMapping("listbycategorie-tarif/{categorie}")
-    List<VehiculeDTO> getByCategorieAndTarif(@PathVariable CategorieVehicule categorie,
-                                             @RequestParam double min,
-                                             @RequestParam double max) {
-        return vehiculeMapper.toDtoList(vehiculeService.findByCategorieAndTarif(categorie, min, max));
-    }
-
-    @Operation(summary = "Affecter un véhicule à une agence")
-    @PutMapping("{idVehicule}/agence/{idAgence}")
-    VehiculeDTO assignToAgence(@PathVariable Long idVehicule, @PathVariable Long idAgence) {
-        return vehiculeMapper.toDto(vehiculeService.assignToAgence(idVehicule, idAgence));
-    }
-
-    @Operation(summary = "Retirer un véhicule de son agence")
-    @PutMapping("{idVehicule}/unassign-agence")
-    VehiculeDTO unassignFromAgence(@PathVariable Long idVehicule) {
-        return vehiculeMapper.toDto(vehiculeService.unassignFromAgence(idVehicule));
+    @Operation(summary = "Désaffecter l'agence d'un véhicule")
+    @PutMapping("desaffecter-agence/{idVehicule}/{idAgence}")
+    Vehicule removeFromAgence(@PathVariable Long idVehicule, @PathVariable Long idAgence) {
+        return vehiculeService.removeFromAgence(idVehicule, idAgence);
     }
 
     @Operation(summary = "Affecter un équipement à un véhicule")
-    @PutMapping("{idVehicule}/equipements/{idEquipement}")
-    VehiculeDTO assignToEquipement(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
-        return vehiculeMapper.toDto(vehiculeService.assignToEquipement(idVehicule, idEquipement));
+    @PutMapping("affecter-equipement/{idVehicule}/{idEquipement}")
+    Vehicule assignToEquipements(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
+        return vehiculeService.assignToEquipements(idVehicule, idEquipement);
     }
 
-    @Operation(summary = "Retirer un équipement d'un véhicule")
-    @PutMapping("{idVehicule}/unassign-equipements/{idEquipement}")
-    VehiculeDTO unassignFromEquipement(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
-        return vehiculeMapper.toDto(vehiculeService.unassignFromEquipement(idVehicule, idEquipement));
+    @Operation(summary = "Désaffecter un équipement d'un véhicule")
+    @PutMapping("desaffecter-equipement/{idVehicule}/{idEquipement}")
+    Vehicule removeFromEquipements(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
+        return vehiculeService.removeFromEquipements(idVehicule, idEquipement);
     }
 
-    @Operation(summary = "Ajouter un véhicule et l'affecter à une agence")
-    @PostMapping("add/{idAgence}")
-    @ResponseStatus(HttpStatus.CREATED)
-    VehiculeDTO addAndAssignToAgence(@RequestBody Vehicule vehicule, @PathVariable Long idAgence) {
-        return vehiculeMapper.toDto(vehiculeService.addAndAssignToAgence(vehicule, idAgence));
+    @Operation(summary = "Supprimer un véhicule")
+    @DeleteMapping("delete/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable Long id) {
+        vehiculeService.deleteById(id);
     }
 }

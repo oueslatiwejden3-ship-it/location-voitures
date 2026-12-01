@@ -1,16 +1,16 @@
 package com.example.demo.services;
 
-import com.example.demo.entities.Vehicule;
-import com.example.demo.entities.CategorieVehicule;
+import com.example.demo.domaine.Vehicule;
+
 import java.util.List;
 
 public interface IVehiculeService {
 
-    Vehicule add(Vehicule vehicule);
-
-    Vehicule findById(Long id);
+    Vehicule getById(Long id);
 
     List<Vehicule> findAll();
+
+    Vehicule add(Vehicule vehicule);
 
     Vehicule update(Vehicule vehicule);
 
@@ -18,15 +18,9 @@ public interface IVehiculeService {
 
     Vehicule assignToAgence(Long idVehicule, Long idAgence);
 
-    Vehicule unassignFromAgence(Long idVehicule);
+    Vehicule removeFromAgence(Long idVehicule, Long idAgence);
 
-    Vehicule assignToEquipement(Long idVehicule, Long idEquipement);
+    Vehicule assignToEquipements(Long idVehicule, Long idEquipement);
 
-    Vehicule unassignFromEquipement(Long idVehicule, Long idEquipement);
-
-    Vehicule addAndAssignToAgence(Vehicule vehicule, Long idAgence);
-
-    List<Vehicule> findByCategorie(CategorieVehicule categorie);
-
-    List<Vehicule> findByCategorieAndTarif(CategorieVehicule categorie, double min, double max);
+    Vehicule removeFromEquipements(Long idVehicule, Long idEquipement);
 }

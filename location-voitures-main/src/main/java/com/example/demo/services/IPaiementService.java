@@ -1,19 +1,13 @@
 package com.example.demo.services;
 
-import com.example.demo.entities.Paiement;
+import com.example.demo.domaine.Paiement;
 
 import java.util.List;
 
 public interface IPaiementService {
-
-    Paiement add(Paiement paiement);
-
-    Paiement findById(Long id);
-
     List<Paiement> findAll();
-
+    Paiement findById(long id);
+    Paiement add(Paiement paiement);
     Paiement update(Paiement paiement);
-
-    void deleteById(Long id);
-
+    void delete(long id);
 }

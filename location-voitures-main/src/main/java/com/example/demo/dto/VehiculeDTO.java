@@ -1,21 +1,17 @@
 package com.example.demo.dto;
 
-import com.example.demo.entities.CategorieVehicule;
-import com.example.demo.entities.StatutVehicule;
-import jakarta.validation.constraints.NotBlank;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-@Getter
-@Setter
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class VehiculeDTO {
-    private Long idVehicule;
-    private @NotBlank String immatriculation;
+
+    private Long id;
+    private String immatriculation;
     private String marque;
     private String modele;
-    private CategorieVehicule categorie;
-    private double tarifJournalier;
-    private StatutVehicule statut;
-    private Long idAgence;
-    private String nomAgence;
+    private int kilometrage;
 }
