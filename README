@@ -1,0 +1,136 @@
+# Atelier Vehicule_DTO_Validator_Keywords
+
+**TP ASI 26-27 : DTO Vehicule avec MapStruct, méthodes Keywords, jointures et validation**
+
+Réalisé par : **Wejden Oueslati** (Esprit)
+
+## Technologies
+
+Java 17 · Spring Boot · Spring Data JPA · MySQL/MariaDB · Lombok · MapStruct 1.6.3 · Bean Validation · Swagger UI (SpringDoc)
+
+Swagger UI : `http://localhost:8081/swagger-ui/index.html`
+
+---
+
+## Étapes réalisées
+
+| Étape | Travail |
+|-------|---------|
+| 1 | Configuration Maven (MapStruct, Lombok binding, Validation) |
+| 2 | Création des DTO : `VehiculeResponseDTO`, `VehiculeRequestDTO`, `VehiculeResumeDTO` |
+| 3 | Interface `VehiculeMapper` (`toDto`, `toResumeDto`, `toResumeDtoList`, `toEntity`) |
+| 4 | Branchement du mapper dans le service et le contrôleur |
+| 5 | Validation avec Bean Validation et `GlobalExceptionHandler` |
+| 6 | Méthodes Keywords K1 à K10 |
+| 7 | Méthodes avec jointures JPQL J1 à J8 |
+
+---
+
+## Réponses aux questions
+
+### Question 1 : Pourquoi `VehiculeResponseDTO` contient l'`id` et le `statut`, alors que `VehiculeRequestDTO` ne les contient pas ?
+
+Les deux DTO n'ont pas le même rôle :
+
+- **`VehiculeRequestDTO`** contient les données que le **client envoie** pour créer un véhicule. Il ne contient que les champs que le client peut saisir.
+  - L'**`id`** est **généré par la base de données** (`@GeneratedValue`). S'il était accepté en entrée, un client pourrait imposer un identifiant ou écraser un véhicule existant.
+  - Le **`statut`** est une **règle métier gérée par le serveur** : un nouveau véhicule est toujours `DISPONIBLE` (`@Mapping(target = "statut", constant = "DISPONIBLE")`). Il évolue ensuite selon les locations et les maintenances. Le client ne doit pas pouvoir le choisir.
+- **`VehiculeResponseDTO`** contient les données que le **serveur renvoie**. Le client a besoin de l'`id` pour identifier le véhicule dans les appels suivants (`GET /api/vehicules/{id}`, etc.) et du `statut` pour savoir s'il est disponible.
+
+Séparer les DTO d'entrée et de sortie protège l'API : le client ne peut modifier que ce qu'il a le droit de modifier.
+
+### Question 2 : Pourquoi la conversion `toDto` doit-elle s'exécuter dans la méthode `@Transactional` du service et pas dans le contrôleur ?
+
+`toDto` lit `vehicule.getAgence().getNom()` et `vehicule.getEquipements()`. Ces associations sont souvent chargées **en mode LAZY** : Hibernate ne les charge en base que lorsqu'on y accède, ce qui exige une **session Hibernate ouverte**.
+
+- Dans le **service** annoté `@Transactional`, la session est encore ouverte. Hibernate peut charger l'agence et les équipements pendant la conversion.
+- Dans le **contrôleur**, la transaction est déjà terminée et la session est fermée. L'accès aux associations LAZY provoque une **`LazyInitializationException`**. Le seul cas où ça marche est l'option `spring.jpa.open-in-view`, qui est déconseillée.
+
+C'est aussi une question d'**architecture en couches** :
+
+- le service renvoie des DTO ;
+- le contrôleur ne manipule **jamais d'entités JPA** ;
+- les entités ne sortent pas de la couche métier.
+
+### Question 3 : Pourquoi place-t-on les contraintes de validation sur le DTO de requête plutôt que sur l'entité `Vehicule` ?
+
+- Le **DTO de requête** représente exactement ce que le client envoie. C'est **à l'entrée de l'API** qu'il faut rejeter les données invalides, avec `@Valid` dans le contrôleur. Le service ne reçoit alors que des données propres, et le client reçoit une erreur **400 lisible**, champ par champ.
+- Certaines règles n'ont de sens **que pour la requête**. Par exemple, `agenceId` est obligatoire alors que l'entité ne contient pas `agenceId` mais un objet `Agence`. Autre exemple : l'`id` et le `statut` n'existent pas encore à la création.
+- Les règles peuvent **différer selon le cas d'utilisation** (création, modification…). On crée alors plusieurs DTO, alors qu'il n'existe qu'une seule entité.
+- On **sépare les responsabilités** : l'entité décrit la persistance (mapping JPA, contraintes de la base) et le DTO décrit le contrat de l'API. Valider sur l'entité ne détecterait l'erreur qu'au moment de l'enregistrement, trop tard, avec une exception moins claire.
+
+---
+
+## Méthodes Keywords (Étape 6)
+
+| # | Besoin | Méthode |
+|---|--------|---------|
+| K1 | Véhicules d'une marque | `findByMarque(String marque)` |
+| K2 | Catégorie ET statut | `findByCategorieAndStatut(CategorieVehicule c, StatutVehicule s)` |
+| K3 | Tarif entre min et max, tri croissant | `findByTarifJournalierBetweenOrderByTarifJournalierAsc(BigDecimal min, BigDecimal max)` |
+| K4 | Modèle contenant un mot-clé (casse ignorée) | `findByModeleContainingIgnoreCase(String motCle)` |
+| K5 | Liste de catégories | `findByCategorieIn(List<CategorieVehicule> categories)` |
+| K6 | Immatriculation existante ? | `existsByImmatriculation(String immatriculation)` |
+| K7 | Nombre de véhicules par statut | `countByStatut(StatutVehicule statut)` |
+| K8 | Les 3 moins chers | `findTop3ByOrderByTarifJournalierAsc()` |
+| K9 | Véhicules d'une agence | `findByAgenceId(Long agenceId)` |
+| K10 | Véhicules sans agence | `findByAgenceIsNull()` |
+
+## Requêtes JPQL avec jointures (Étape 7)
+
+```java
+// J1 : véhicules des agences d'une ville
+@Query("SELECT v FROM Vehicule v JOIN v.agence a WHERE a.ville = :ville")
+
+// J2 : véhicules possédant un équipement donné
+@Query("SELECT DISTINCT v FROM Vehicule v JOIN v.equipements e WHERE e.libelle = :libelle")
+
+// J3 : véhicules possédant au moins N équipements
+@Query("SELECT v FROM Vehicule v JOIN v.equipements e GROUP BY v HAVING COUNT(e) >= :n")
+
+// J4 : véhicules déjà réservés par un client
+@Query("SELECT DISTINCT v FROM Vehicule v JOIN v.reservations r JOIN r.client c WHERE c.id = :clientId")
+
+// J5 : véhicules jamais réservés
+@Query("SELECT v FROM Vehicule v LEFT JOIN v.reservations r WHERE r IS NULL")
+
+// J6 : véhicules en maintenance à une date
+@Query("SELECT DISTINCT v FROM Vehicule v JOIN v.maintenances m WHERE :date BETWEEN m.dateDebut AND m.dateFin")
+
+// J7 : véhicule + agence + équipements en une seule requête
+@Query("SELECT v FROM Vehicule v LEFT JOIN FETCH v.agence LEFT JOIN FETCH v.equipements WHERE v.id = :id")
+
+// J8 : nombre de véhicules par agence (projection DTO)
+@Query("SELECT new com.example.demo.dto.NbVehiculesAgenceDTO(a.nom, COUNT(v)) FROM Agence a LEFT JOIN a.vehicules v GROUP BY a.id, a.nom")
+```
+
+> J7 remplace `findById` dans le service : les logs SQL montrent **une seule requête** avec jointures, au lieu de plusieurs requêtes séparées (problème N+1).
+
+---
+
+## Captures d'écran des tests Swagger UI
+
+Les captures se trouvent dans le dossier [`captures/`](captures/).
+
+### Étape 4 : Mapper
+| Test | Résultat attendu | Capture |
+|------|------------------|---------|
+| `GET /api/vehicules/{id}` | 200 : attributs, nom de l'agence, libellés des équipements | ![](captures/01_get_by_id.png) |
+| `GET /api/vehicules` | 200 : liste résumée | ![](captures/02_get_all.png) |
+| `POST /api/vehicules` (agence existante) | 201, statut `DISPONIBLE` | ![](captures/03_post_201.png) |
+| `POST /api/vehicules` (agence inexistante) | 404 | ![](captures/04_post_404.png) |
+
+### Étape 5 : Validation
+| Test | Résultat attendu | Capture |
+|------|------------------|---------|
+| Immatriculation vide | 400 | ![](captures/05_immat_vide.png) |
+| Immatriculation au mauvais format | 400 (`@Pattern`) | ![](captures/06_immat_format.png) |
+| Tarif négatif et catégorie absente | 400 : 2 erreurs | ![](captures/07_tarif_categorie.png) |
+| `agenceId` absent | 400 | ![](captures/08_agence_absente.png) |
+
+### Étapes 6 et 7 : Keywords et jointures
+| Test | Capture |
+|------|---------|
+| K1 à K10 | `captures/K1.png` … `captures/K10.png` |
+| J1 à J8 | `captures/J1.png` … `captures/J8.png` |
+| Logs SQL de J7 | ![](captures/J7_logs_sql.png) |
